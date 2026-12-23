@@ -1,0 +1,38 @@
+{
+  "name": "@priberry/pkgguard",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Package Guard: stops malicious, made-up, lookalike and brand-new npm and PyPI packages before they are installed. No dependencies.",
+  "bin": {
+    "pkgguard": "bin/pkgguard.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "docs",
+    "README.md",
+    "THREAT-MODEL.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node scripts/test.mjs"
+  },
+  "author": "Priberry",
+  "homepage": "https://priberry.com/pkgguard/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/priberry-data/pkgguard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/priberry-data/pkgguard/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "registry": "https://registry.npmjs.org/"
+  }
+}
