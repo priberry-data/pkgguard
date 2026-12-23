@@ -22,7 +22,7 @@
     "test": "node scripts/test.mjs"
   },
   "author": "Priberry",
-  "homepage": "https://priberry.com/pkgguard/",
+  "homepage": "https://priberry.com/package-guard/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/priberry-data/pkgguard.git"
