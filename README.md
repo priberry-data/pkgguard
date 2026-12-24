@@ -144,7 +144,7 @@ edits your shell files, `.npmrc` or `pip.conf`.
   mostly downloading registry documents (some, like `next`, are 25 MB unpacked). A second run took under a second.
 - Same files, same cache and the same `--now`: the same output, byte for byte.
 
-## Limits (0.1.0)
+## Limits (0.1.1)
 
 - The first check of a large project is slow (see above). `wrap npm ci` on a cold cache waits for it.
 - If the full npm document can't be fetched when the age check needs it, that package is "not checked" (and `wrap`

@@ -2,7 +2,7 @@
 
 ## 0.1.1 (not released yet)
 
-We ran 0.1.0 on 76 public apps. Every one got at least four MEDIUM warnings about packages that are fine, and some apps
+We ran 0.1.0 on 76 public apps. 74 of them got several MEDIUM warnings about packages that are fine, and some apps
 built on Lovable had most of their packages skipped.
 
 - **Apps built on Lovable are checked.** Their lockfiles name Lovable's own copy of npm, and those packages were left out
