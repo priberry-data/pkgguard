@@ -14,6 +14,9 @@ built on Lovable had most of their packages skipped.
 - **A shorter report.** More than three LOW findings of one kind print as one entry; `--json` and SARIF list each. When
   some packages couldn't be checked, the first line says how many instead of a bare "No findings".
 
+- **`npx @priberry/pkgguard` on its own checks the folder you're in.** It used to print the help. In a folder with no
+  package files it still does.
+
 On the same 76 apps, findings at medium or above went from about 600 to 3.
 
 ## 0.1.0

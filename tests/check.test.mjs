@@ -375,3 +375,18 @@ test("when even the short npm document is over the cap, the version's own docume
     await srv.close();
   }
 });
+
+test("alone in a project folder it checks that folder; anywhere else it prints the help", async () => {
+  const dir = project({ "package.json": JSON.stringify({ dependencies: { "evil-pkg": "1.0.0" } }) });
+  const env = { ...fakes.env, PKGGUARD_CACHE_DIR: tmp() };
+  const bare = await runCli([], { cwd: dir, env });
+  const full = await runCli(["check", "."], { cwd: dir, env });
+  assert.equal(bare.code, 1);
+  assert.equal(bare.stdout, full.stdout);
+  const empty = await runCli([], { cwd: tmp(), env });
+  assert.equal(empty.code, 2);
+  assert.match(empty.stdout, /Usage:/);
+  const typo = await runCli(["./my-app"], { cwd: dir, env });
+  assert.equal(typo.code, 2);
+  assert.match(typo.stderr, /To check a folder: pkgguard check \.\/my-app/);
+});

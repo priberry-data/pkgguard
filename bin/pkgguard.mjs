@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { VERSION } from "../src/version.mjs";
-import { readProject } from "../src/parsers.mjs";
+import { FILES, readProject } from "../src/parsers.mjs";
 import { checkEntries, SEVERITIES, sevRank } from "../src/check.mjs";
 import { Cache, defaultCacheDir } from "../src/cache.mjs";
 import { readTransport, transportNotice, NetError } from "../src/net.mjs";
@@ -16,6 +16,7 @@ brand-new versions, install scripts and compromise notices, before you install t
 
 Usage:
   pkgguard check [folder]                 Check package.json, lockfiles, requirements.txt, poetry.lock, uv.lock
+                                          (pkgguard alone, in a project folder, does the same)
   pkgguard wrap <tool> -- <args...>       Check what an install command names, then run it unchanged (or refuse)
                                           tool: npm, pnpm, yarn, pip, pip3, uv
   pkgguard setup [--shell <name>]         Print shell aliases to add yourself (bash, zsh, fish, powershell)
@@ -145,12 +146,14 @@ async function cmdWrap(argv) {
 
 async function main(argv) {
   const [cmd, ...rest] = argv;
+  // Bare `pkgguard` in a project folder checks it, like the other Priberry tools; anywhere else it prints the help.
+  if (!cmd && FILES.some((f) => fs.existsSync(path.resolve(f)))) return cmdCheck(parseOptions([]));
   if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h") { process.stdout.write(HELP); return cmd ? 0 : 2; }
   if (cmd === "--version" || cmd === "-v" || cmd === "version") { process.stdout.write(`${VERSION}\n`); return 0; }
   if (cmd === "check") return cmdCheck(parseOptions(rest));
   if (cmd === "wrap") return cmdWrap(rest);
   if (cmd === "setup") { const o = parseOptions(rest); process.stdout.write(setupText(o.shell)); return 0; }
-  throw new Error(`unknown command ${cmd} (try pkgguard --help)`);
+  throw new Error(`unknown command ${cmd} (try pkgguard --help)${/^[.~\/\\]|[\/\\]/.test(cmd) || cmd.startsWith("--") ? `. To check a folder: pkgguard check ${cmd.startsWith("--") ? argv.join(" ") : cmd}` : ""}`);
 }
 
 main(process.argv.slice(2)).then(
