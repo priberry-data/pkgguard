@@ -7,7 +7,7 @@ built on Lovable had most of their packages skipped.
 
 - **Apps built on Lovable are checked.** Their lockfiles name Lovable's own copy of npm, and those packages were left out
   as "from another registry" (430 of 431 in one app). They are now looked up on npm.
-- **Genuine packages are no longer called lookalikes.** picomatch, recharts, pyinstaller and about 200 others are on a list of real
+- **Genuine packages are no longer called lookalikes.** picomatch, recharts, `@aws-sdk/client-sso` and about 280 others are on a list of real
   names near a popular one. Fakes such as `braceexpansion` are still flagged.
 - **Install scripts are judged by the package's own history.** A script the releases before it had too is LOW. One that
   no earlier release had stays MEDIUM and says so.

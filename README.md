@@ -124,7 +124,7 @@ edits your shell files, `.npmrc` or `pip.conf`.
   [top-pypi-packages](https://hugovk.dev/top-pypi-packages/) (PyPI's public download data, file of 1 Dec 2026).
   Neither list is complete: a lookalike of a name that isn't on the list isn't found.
 - **Genuine names** near a popular one, also in `src/data/`, are never called lookalikes: npm packages over a year old
-  with at least 100,000 downloads a month, and projects among PyPI's 15,000 most downloaded. `scripts/genuine-names.mjs`
+  with at least 100,000 downloads a month (not the ones that mostly catch typos, such as `browserlist`), and projects among PyPI's 15,000 most downloaded. `scripts/genuine-names.mjs`
   rebuilds both lists. The malware, age and script checks still run on them.
 - **Lovable's copy of npm.** Lockfiles made by Lovable point at its own cache of npm. Those packages are looked up on npm
   by name and version; the copy itself isn't compared with npm's. Any other registry is left alone, and its package

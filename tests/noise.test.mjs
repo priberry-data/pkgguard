@@ -27,6 +27,11 @@ test("the genuine lists hold no popular name twice, only names the rule would fl
   }
 });
 
+test("a real package that mostly catches typos keeps the warning", () => {
+  for (const n of ["browserlist", "fs.extra", "playwright-test"]) assert.ok(findLookalike("npm", n), n);
+  for (const n of ["@aws-sdk/client-sso", "less-loader", "babel-core", "aws-cdk"]) assert.equal(findLookalike("npm", n), null, n);
+});
+
 const versions = (o) => Object.fromEntries(Object.entries(o).map(([v, s]) => [v, { scripts: s ? ["postinstall"] : [] }]));
 test("install scripts are judged by the releases before", () => {
   assert.equal(scriptHistory("1.4.0", versions({ "1.0.0": 1, "1.1.0": 1, "1.2.0": 1, "1.3.0": 1, "1.4.0": 1 })), "usual");

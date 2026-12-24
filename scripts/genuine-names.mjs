@@ -3,12 +3,13 @@
 //   node scripts/genuine-names.mjs <npm names file> <read date, e.g. "25 Dec 2026">
 // The npm names file is JSON: an array of names to consider (from lockfiles, npm search). A name is kept only if the
 // lookalike rule would flag it, npm counted at least 100,000 downloads last month, it was first published over a year
-// ago, and OSV.dev has no malware advisory for it by name (see below for the most-used names). PyPI: the same test on the 15,000 most-downloaded projects.
+// ago, it isn't mostly a wrong turn (see wrongTurn), and OSV.dev has no malware advisory for it by name (see below for the most-used names). PyPI: the same test on the 15,000 most-downloaded projects.
 import fs from "node:fs";
 import { findLookalike } from "../src/typosquat.mjs";
 
 const [, , file, readOn] = process.argv;
 if (!file || !readOn) throw new Error("usage: genuine-names.mjs <npm names file> <read date>");
+JSON.parse(fs.readFileSync(file, "utf8")).slice(0); // an unreadable names file must stop here, before the lists are emptied
 const out = (f, v) => fs.writeFileSync(new URL(`../src/data/${f}`, import.meta.url), JSON.stringify(v, null, 1) + "\n");
 // Start from empty lists, or names already kept would no longer look flagged.
 if (process.env.GENUINE_EMPTY !== "1") {
@@ -51,7 +52,11 @@ const kept = [];
 for (const n of names.filter((n) => counts.get(n) >= 100_000)) {
   const doc = await json(`https://registry.npmjs.org/${n.replace("/", "%2f")}`);
   const created = Date.parse(doc?.time?.created);
-  if (Number.isFinite(created) && Date.now() - created > YEAR) kept.push(n);
+  // A real package can still be mostly a wrong turn: one that says it catches a typo, or a small one that is a popular
+  // name with other separators or without its scope. Those keep the warning.
+  const words = /\btypo|misspel|\bsquat|placeholder|reserved name/i.test(doc?.description ?? "");
+  const wrongTurn = words || (counts.get(n) < 1_000_000 && ["separators", "scope"].includes(findLookalike("npm", n)?.kind));
+  if (Number.isFinite(created) && Date.now() - created > YEAR && !wrongTurn) kept.push(n);
 }
 // A widely used package can have one hijacked version on record (color, September 2025). The name is still genuine, and
 // the malware check still stops that version, so an advisory only counts against names below 10 million downloads.
