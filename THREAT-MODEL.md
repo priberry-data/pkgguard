@@ -12,7 +12,7 @@ package reaches SSH keys, cloud tokens and `.env` files before anyone looks at i
 |---|---|---|
 | Known malware | OSV.dev `MAL-` advisory for the exact version; npm's "security holding" placeholder | Malware not yet reported to OSV. Malware reported under a non-`MAL-` id (some old GitHub advisories) shows only as `other-advisories`. |
 | Made-up names (slopsquatting) | 404 from the registry | Once an attacker registers the name, it exists: then only `too-new`, `lookalike-name` and OSV can catch it. |
-| Typosquats and lookalikes | Edit distance 1-2 from a popular list, lookalike characters, separators, scopes | Only names near the built-in lists (about 500 per registry). |
+| Typosquats and lookalikes | Edit distance 1-2 from a popular list, lookalike characters, separators, scopes | Only names near the built-in lists (about 500 per registry). A genuine package on the exception list could itself be taken over: the malware, age and script checks are what catch that. |
 | Hijacked releases | `too-new` (default 2 days), deprecation/yank notes that say "compromised" | A hijack older than `--min-age` that nobody has reported. |
 | Install-time code | npm `preinstall` / `install` / `postinstall` flag | Python builds from source (`setup.py`) are not flagged. |
 
@@ -51,6 +51,10 @@ and `../` paths, become a `bad-name` finding and are never sent. Parsed objects 
 ### PG-5. Private names stay private
 Packages resolved from git, a path, an address, a workspace, another registry (lockfile `resolved` addresses), or a
 command with `--registry` / `--index-url`, are "not checked" and their names are not sent to the public hosts.
+One exception: addresses in Lovable's cache of the public npm registry (`https://<region>-npm.pkg.dev/lovable-core-prod/
+sandbox-npm-cache/`, matched from the start of the address) are public packages, so their names are looked up on npm.
+Names under `@lovable.dev/` that npm doesn't have are "not checked", not "made up". Gap: the cached file isn't compared
+with npm's.
 Gap: a private registry set only in `.npmrc` or `pip.conf` is not read, so names from a `package.json` without a
 lockfile are looked up on the public registries. Said in the README.
 

@@ -27,10 +27,10 @@ It reads the registries' public data. It never downloads or runs any package cod
 | `compromise-notice` | critical | The registry's deprecation (npm) or yank (PyPI) note says the version was compromised or malicious. |
 | `not-found` | high | No package by this name on the registry: possibly made up. |
 | `bad-name` | high | The name breaks the registry's rules or uses lookalike characters (Cyrillic `о` for `o`). Not looked up. |
-| `lookalike-name` | high | One or two letters from a popular name, lookalike characters, changed `- _ .` separators, or a popular scoped name under a different scope. Medium if the package is over a year old. Shows the name you probably meant. |
+| `lookalike-name` | high | One or two letters from a popular name, lookalike characters, changed `- _ .` separators, or a popular scoped name under a different scope. Medium if the package is over a year old. Shows the name you probably meant. Known genuine packages with such a name (picomatch, recharts) are not flagged. |
 | `too-new` | high | This version was published less than 2 days ago (`--min-age`). |
 | `version-not-found` | medium | The package exists, this version doesn't (removed or never published). |
-| `install-script` | medium | The npm version runs `preinstall`, `install` or `postinstall`. |
+| `install-script` | medium | The npm version runs `preinstall`, `install` or `postinstall`. Low when at least half of the ten releases before it do too (esbuild, sharp); the text says so when no earlier release did. |
 | `deprecated` | low | Deprecated (npm) or yanked (PyPI). |
 | `other-advisories` | low | OSV.dev has advisories that aren't malware. Use `npm audit` or `pip-audit` for those. |
 
@@ -63,10 +63,10 @@ HIGH     PyPI reqeusts
          There is no package by this name on PyPI. ... The name is one letter away from "requests".
          Instead: requests
 
-MEDIUM   npm esbuild@0.24.2
+LOW      npm esbuild@0.24.2
          Runs a script when installed [install-script]
 
-7 packages looked at. Findings: 1 critical, 2 high, 1 medium, 3 low. Nothing found: 1. Not checked: 0.
+7 packages looked at. Findings: 1 critical, 2 high, 4 low. Nothing found: 1. Not checked: 0.
 ```
 
 Options: `--json`, `--sarif` (SARIF 2.1.0, for code scanning), `--offline`, `--min-age <days>`,
@@ -123,6 +123,12 @@ edits your shell files, `.npmrc` or `pip.conf`.
   downloads in the month to 22 Dec 2026; PyPI, the top 500 from
   [top-pypi-packages](https://hugovk.dev/top-pypi-packages/) (PyPI's public download data, file of 1 Dec 2026).
   Neither list is complete: a lookalike of a name that isn't on the list isn't found.
+- **Genuine names** near a popular one, also in `src/data/`, are never called lookalikes: npm packages over a year old
+  with at least 100,000 downloads a month, and projects among PyPI's 15,000 most downloaded. `scripts/genuine-names.mjs`
+  rebuilds both lists. The malware, age and script checks still run on them.
+- **Lovable's copy of npm.** Lockfiles made by Lovable point at its own cache of npm. Those packages are looked up on npm
+  by name and version; the copy itself isn't compared with npm's. Any other registry is left alone, and its package
+  names are not sent anywhere.
 
 ## Network, cache and determinism
 

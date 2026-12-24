@@ -3,7 +3,7 @@
 import { validName, hasNonAscii, canonicalName, showName, cleanText, cmp } from "./names.mjs";
 import { findLookalike, describeLookalike, isPopular, skeleton } from "./typosquat.mjs";
 import { npmPackage, npmAbbreviated, pypiProject, osvLookup, osvKey, TTL } from "./registry.mjs";
-import { pickNpmVersion, pickPypiVersion, parseSemver, parseRange, parseSpecifier, exactVersion } from "./versions.mjs";
+import { pickNpmVersion, pickPypiVersion, parseSemver, compareSemver, parseRange, parseSpecifier, exactVersion } from "./versions.mjs";
 
 export const SEVERITIES = ["critical", "high", "medium", "low"];
 export const sevRank = (s) => SEVERITIES.indexOf(s);
@@ -32,6 +32,21 @@ async function pool(items, n, fn) {
     while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); }
   }));
   return out;
+}
+
+// Do the releases before this one run an install script too? "usual" when at least half of the ten before it do (esbuild,
+// fsevents, sharp), "new" when none of the earlier ones we know of does, else "some".
+export function scriptHistory(version, versions) {
+  const me = parseSemver(version);
+  if (!me) return "some";
+  const before = Object.keys(versions)
+    .map((v) => ({ v, s: parseSemver(v) }))
+    .filter((x) => x.s && compareSemver(x.s, me) < 0)
+    .sort((a, b) => compareSemver(b.s, a.s))
+    .slice(0, 10);
+  const having = before.filter((x) => versions[x.v].scripts?.length).length;
+  if (before.length >= 3 && having * 2 >= before.length) return "usual";
+  return before.length && !having ? "new" : "some";
 }
 
 const age = (now, iso) => {
@@ -105,7 +120,12 @@ export async function checkEntries(entries, ctx) {
     const r = it.meta;
     if (!r.ok) { it.unchecked = r.reason; continue; }
     const m = r.value;
-    if (!m.exists) { it.missing = true; continue; }
+    if (!m.exists) {
+      // Lovable's own packages can live only in its copy of npm: that is not a made-up name.
+      if (it.mirror && it.name.startsWith("@lovable.dev/")) it.unchecked = { reason: `from ${it.mirror} and not on npm`, kind: "not-registry" };
+      else it.missing = true;
+      continue;
+    }
     if (it.ecosystem === "npm") {
       if (m.holding || m.unpublished) { it.removed = m.holding ? "holding" : "unpublished"; continue; }
       if (!it.version) {
@@ -150,7 +170,7 @@ export async function checkEntries(entries, ctx) {
       const older = a !== null && a > 365;
       add(it, "lookalike-name", `The name ${describeLookalike(look)}.${older ? ` This package has been on the registry for over a year, so it may be a real, separate package: check you meant it.` : ""} Did you mean ${look.target}?`, { alternative: look.target, severity: older ? "medium" : "high", lookalike: look.kind });
     }
-    if (it.unchecked) { skip(it, it.unchecked); continue; }
+    if (it.unchecked) { typeof it.unchecked === "string" ? skip(it, it.unchecked) : skip(it, it.unchecked.reason, it.unchecked.kind); continue; }
     if (o && !o.ok) skip(it, `malware check not done: ${o.reason}`);
     if (it.missing || it.removed) continue;
     const m = it.meta.value;
@@ -177,7 +197,11 @@ export async function checkEntries(entries, ctx) {
     if (it.ecosystem === "npm") {
       const scripts = v.scripts.length ? v.scripts : it.installScript ? ["install"] : [];
       const which = v.scriptsByFlag || !v.scripts.length ? "an install script (preinstall, install or postinstall)" : `${scripts.join(", ")} script${scripts.length > 1 ? "s" : ""}`;
-      if (scripts.length) add(it, "install-script", `Runs ${which} when installed, with your user's access. Real packages do this too (native builds); malware uses it to run on install. Use --ignore-scripts if you don't need it.`, { scripts });
+      if (scripts.length) {
+        const history = m.partial ? "some" : scriptHistory(version, m.versions);
+        const about = history === "usual" ? "Its earlier versions do too, as packages with native builds often do." : history === "new" ? "The versions before it did not: check why this one does. Malware uses install scripts to run at once." : "Real packages do this too (native builds); malware uses it to run on install.";
+        add(it, "install-script", `Runs ${which} when installed, with your user's access. ${about} Use --ignore-scripts if you don't need it.`, { scripts, scriptHistory: history, ...(history === "usual" ? { severity: "low" } : {}) });
+      }
       if (v.deprecated) {
         if (COMPROMISE.test(v.deprecated)) add(it, "compromise-notice", `The registry's deprecation note for this version reads: "${v.deprecated}"`);
         else add(it, "deprecated", `Deprecated. The registry's note reads: "${v.deprecated}"`);

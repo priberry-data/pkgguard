@@ -14,6 +14,13 @@ for (const eco of ["npm", "PyPI"]) {
   LISTS[eco] = { names, rank: new Map(names.map((n, i) => [n, i])) };
 }
 
+// Real, much-used packages whose names happen to sit near a popular one (picomatch and micromatch, recharts and
+// echarts). They are never called lookalikes. They are not popular names themselves: a name near one of these is not
+// flagged because of it.
+const GENUINE = { npm: load("genuine-npm.json"), PyPI: load("genuine-pypi.json") };
+export const GENUINE_SOURCES = { npm: GENUINE.npm.source, PyPI: GENUINE.PyPI.source };
+const GENUINE_NAMES = { npm: new Set(GENUINE.npm.packages), PyPI: new Set(GENUINE.PyPI.packages.map((n) => canonicalName("PyPI", n))) };
+
 export function isPopular(ecosystem, name) {
   return LISTS[ecosystem].rank.has(canonicalName(ecosystem, name));
 }
@@ -67,6 +74,8 @@ export function findLookalike(ecosystem, rawName) {
   const { names, rank } = LISTS[ecosystem];
   const name = ecosystem === "PyPI" ? canonicalName(ecosystem, rawName).toLowerCase() : rawName.toLowerCase();
   if (rank.has(name)) return null;
+  // The exact name as the registry has it: "Picomatch" or a name with a lookalike letter is still compared.
+  if (GENUINE_NAMES[ecosystem].has(ecosystem === "PyPI" ? name : rawName)) return null;
   const sk = skeleton(name);
   const me = split(name);
   let best = null;

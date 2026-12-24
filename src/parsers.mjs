@@ -57,6 +57,11 @@ function parseJson(text, col, rel) {
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const NPM_REGISTRY = /^https:\/\/registry\.(npmjs\.org|yarnpkg\.com)\//;
+// Lovable builds apps through its own copy of npm, and lockfiles made there point at it. The packages are npm's, so
+// they are looked up on npm by name and version. Other registries may be private: their names are never sent anywhere.
+const NPM_MIRROR = /^https:\/\/[a-z0-9-]+-npm\.pkg\.dev\/lovable-core-prod\/sandbox-npm-cache\//;
+const onNpm = (address) => NPM_REGISTRY.test(address) || NPM_MIRROR.test(address);
+const mirrorOf = (address) => (typeof address === "string" && NPM_MIRROR.test(address) ? "Lovable's copy of npm" : null);
 
 // ---------- npm ----------
 
@@ -96,9 +101,9 @@ function lockEntry(col, rel, name, version, resolved, installScript) {
     version = c.range;
   }
   let notRegistry = null;
-  if (typeof resolved === "string" && resolved && !NPM_REGISTRY.test(resolved)) notRegistry = /^https?:/.test(resolved) ? "from another registry or address" : "not from a registry";
+  if (typeof resolved === "string" && resolved && !onNpm(resolved)) notRegistry = /^https?:/.test(resolved) ? "from another registry or address" : "not from a registry";
   if (!parseSemver(version)) notRegistry = notRegistry || "version is not a registry version";
-  col.add({ ecosystem: "npm", name, version: notRegistry ? null : version, file: rel, installScript: !!installScript, notRegistry });
+  col.add({ ecosystem: "npm", name, version: notRegistry ? null : version, file: rel, installScript: !!installScript, notRegistry, mirror: mirrorOf(resolved) });
 }
 
 function fromPackageLock(text, col, rel) {
@@ -195,7 +200,7 @@ function fromYarnLock(text, col, rel) {
       const proto = resolution.slice(at + 1);
       if (at > 0) name = resolution.slice(0, at);
       if (!proto.startsWith("npm:")) notRegistry = `${proto.split(":")[0] || "other"} dependency`;
-    } else if (resolved && !NPM_REGISTRY.test(resolved)) notRegistry = "not from the npm registry";
+    } else if (resolved && !onNpm(resolved)) notRegistry = "not from the npm registry";
     if (!notRegistry && !parseSemver(version)) notRegistry = "version is not a registry version";
     if (name) col.add({ ecosystem: "npm", name, version: notRegistry ? null : version, file: rel, notRegistry });
     cur = null;
@@ -261,7 +266,7 @@ function fromBunLock(text, col, rel) {
     const at = id.lastIndexOf("@");
     if (at <= 0) continue;
     const name = id.slice(0, at), version = id.slice(at + 1);
-    const notRegistry = !parseSemver(version) ? `${version.split(":")[0] || "other"} dependency` : typeof e[1] === "string" && e[1] && !NPM_REGISTRY.test(e[1]) ? "from another registry" : null;
+    const notRegistry = !parseSemver(version) ? `${version.split(":")[0] || "other"} dependency` : typeof e[1] === "string" && e[1] && !onNpm(e[1]) ? "from another registry" : null;
     col.add({ ecosystem: "npm", name, version: notRegistry ? null : version, file: rel, notRegistry });
   }
 }

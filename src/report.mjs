@@ -7,6 +7,13 @@ import { POPULAR_SOURCES } from "./typosquat.mjs";
 
 export const FOOTER = "Package Guard looks for known warning signs. \"Nothing found\" means none of those signs turned up; it is not a promise that a package is harmless.";
 
+const MAX_LOW = 3;
+const LOW_NOTE = {
+  "other-advisories": "Ordinary security advisories, not malware. Run npm audit or pip-audit for details.",
+  deprecated: "The registry says these are old or no longer looked after. --json has each note.",
+  "install-script": "Their earlier versions run one too, as packages with native builds often do. Use --ignore-scripts if you don't need them.",
+};
+
 const label = (f) => `${f.ecosystem} ${showName(f.name)}${f.version ? "@" + showName(f.version, 60) : ""}`;
 
 export function toText(result, { title }) {
@@ -15,13 +22,27 @@ export function toText(result, { title }) {
   if (result.transport) L.push(`  ${result.transport}`);
   if (result.offline) L.push("  Offline: used cached data only.");
   L.push("");
-  if (!result.findings.length) L.push(result.packages === 0 ? "Nothing was checked." : "No findings.");
+  const unchecked = new Set(result.notChecked.map((n) => `${n.ecosystem} ${n.name} ${n.version ?? n.spec ?? ""}`)).size;
+  if (!result.findings.length) L.push(result.packages === 0 ? "Nothing was checked." : unchecked ? `No findings in what could be checked. Not checked: ${unchecked} of ${result.packages} packages (listed below).` : "No findings.");
+  // LOW findings are things to know, not to act on one by one: a real project has dozens. More than three of the same
+  // kind print as one entry; --json and SARIF list each one.
+  const lows = new Map();
+  for (const f of result.findings) if (f.severity === "low") lows.set(f.rule, [...(lows.get(f.rule) ?? []), f]);
+  const joined = new Set([...lows].filter(([, fs]) => fs.length > MAX_LOW).map(([rule]) => rule));
   for (const f of result.findings) {
+    if (f.severity === "low" && joined.has(f.rule)) continue;
     L.push(`${f.severity.toUpperCase().padEnd(9)}${label(f)}`);
     L.push(`         ${RULES[f.rule].title} [${f.rule}]`);
     L.push(`         ${f.reason}`);
     if (f.alternative) L.push(`         Instead: ${showName(f.alternative)}`);
     L.push(`         In: ${f.files.map((x) => showName(x)).join(", ")}`);
+    L.push("");
+  }
+  for (const rule of joined) {
+    const fs = lows.get(rule);
+    L.push(`LOW      ${fs.length} packages: ${RULES[rule].title} [${rule}]`);
+    L.push(`         ${LOW_NOTE[rule] ?? "See --json for each."}`);
+    L.push(`         ${fs.slice(0, 8).map(label).join(", ")}${fs.length > 8 ? ` and ${fs.length - 8} more (--json lists all)` : ""}`);
     L.push("");
   }
   const counts = ["critical", "high", "medium", "low"].map((s) => [s, result.findings.filter((f) => f.severity === s).length]).filter(([, n]) => n);
