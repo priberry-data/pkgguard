@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 (not released yet)
+## 0.1.1 (25 December 2026)
 
 We ran 0.1.0 on 76 public apps. 74 of them got several MEDIUM warnings about packages that are fine, and some apps
 built on Lovable had most of their packages skipped.
