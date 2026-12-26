@@ -3,6 +3,18 @@
   "version": "0.2.0",
   "type": "module",
   "description": "Package Guard: stops malicious, made-up, lookalike and brand-new npm and PyPI packages before they are installed. No dependencies.",
+  "keywords": [
+    "npm",
+    "pypi",
+    "supply-chain-security",
+    "malware",
+    "typosquatting",
+    "slopsquatting",
+    "package-security",
+    "ai-generated-code",
+    "coding-agent",
+    "cli"
+  ],
   "bin": {
     "pkgguard": "bin/pkgguard.mjs"
   },
