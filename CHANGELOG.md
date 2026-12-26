@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- **A known critical hole is its own finding.** 0.1.1 showed a Next.js version that lets strangers run code on the server as
+  one LOW line about "39 advisories". It is now MEDIUM, `critical-hole`, with what the hole is and the version that closes
+  them all.
+- It is MEDIUM for a package your project asks for, and LOW for one that another package brings in. By default it refuses no
+  install and fails no build: `--fail-on medium` does that.
+- We tried it on 50 public AI-built Next.js apps, as they were saved. All 50 had at least one, 49 of them in Next.js itself.
+- If OSV.dev can't say how serious an advisory is, the report says so.
+- New requests: `GET https://api.osv.dev/v1/vulns/<id>`, one per advisory, kept for a day.
+
 ## 0.1.1 (25 December 2026)
 
 We ran 0.1.0 on 76 public apps. 74 of them got several MEDIUM warnings about packages that are fine, and some apps

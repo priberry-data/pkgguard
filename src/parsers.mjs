@@ -6,7 +6,7 @@
 //   installScript (lockfile says so), notRegistry (why it is not from the public registry, or null) }
 import fs from "node:fs";
 import path from "node:path";
-import { parseSemver } from "./versions.mjs";
+import { parseSemver, parseRange, satisfies } from "./versions.mjs";
 import { cleanText } from "./names.mjs";
 
 export const MAX_FILE_BYTES = 64 * 1024 * 1024;
@@ -319,7 +319,7 @@ function fromRequirements(file, col, root, depth, seen) {
     const req = parseRequirement(line.replace(/\s--hash[= ]\S+/g, ""));
     if (!req) continue;
     if (customIndex && !req.notRegistry) req.notRegistry = "uses a custom package index (--index-url), not PyPI";
-    col.add({ ecosystem: "PyPI", file: rel, ...req });
+    col.add({ ecosystem: "PyPI", file: rel, direct: true, ...req });
   }
 }
 
@@ -392,7 +392,12 @@ export function readProject(dir) {
   if (has("bun.lockb") && !has("bun.lock")) col.notes.push({ file: "bun.lockb", reason: "binary bun lockfile not read; run `bun install --save-text-lockfile` to get bun.lock" });
   // package.json entries already covered by a lockfile are dropped.
   const locked = new Set(col.entries.filter((e) => !e.onlyIfMissing && e.ecosystem === "npm").map((e) => e.name));
-  const entries = col.entries.filter((e) => !e.onlyIfMissing || !locked.has(e.name)).map(({ onlyIfMissing, ...e }) => e);
+  // A locked package is the project's own choice when package.json asks for it and this copy fits what it asks for
+  // (another copy of the same name can sit deeper in the tree, for some other package).
+  const asked = new Map();
+  for (const e of col.entries) if (e.onlyIfMissing && !e.notRegistry) asked.set(e.name, [...(asked.get(e.name) ?? []), e.spec]);
+  const own = (e) => e.ecosystem === "npm" && !!e.version && (asked.get(e.name) ?? []).some((spec) => !parseRange(spec ?? "") || satisfies(e.version, spec));
+  const entries = col.entries.filter((e) => !e.onlyIfMissing || !locked.has(e.name)).map(({ onlyIfMissing, ...e }) => (own(e) ? { ...e, direct: true } : e));
   return { entries, notes: cleanNotes(col.notes), files };
 }
 

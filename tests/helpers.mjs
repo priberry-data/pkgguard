@@ -66,7 +66,8 @@ function listen(handler) {
 }
 
 // npm: { name: doc | 404 | (req,res)=>void }, pypi: { normalizedName: doc }, malware: { "eco:name:version|*": [ids] }
-export async function startFakes({ npm = {}, pypi = {}, osv = {}, osvHandler } = {}) {
+// advisories: { id: OSV record } for GET /v1/vulns/<id>; one that is not listed answers 500, a level that can't be read.
+export async function startFakes({ npm = {}, pypi = {}, osv = {}, osvHandler, advisories = {} } = {}) {
   const log = [];
   const send = (res, status, body) => {
     res.writeHead(status, { "content-type": "application/json" });
@@ -94,6 +95,8 @@ export async function startFakes({ npm = {}, pypi = {}, osv = {}, osvHandler } =
     req.on("data", (d) => (body += d));
     req.on("end", () => {
       log.push({ host: "api.osv.dev", method: req.method, url: req.url, body });
+      const one = req.method === "GET" && /^\/v1\/vulns\/([^/?]+)$/.exec(req.url);
+      if (one) { const d = advisories[decodeURIComponent(one[1])]; return d ? send(res, 200, d) : send(res, 500, {}); }
       if (osvHandler) return osvHandler(req, res, body);
       if (req.method !== "POST" || req.url !== "/v1/querybatch") return send(res, 404, {});
       const q = JSON.parse(body).queries;

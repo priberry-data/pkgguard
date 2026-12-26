@@ -29,10 +29,11 @@ It reads the registries' public data. It never downloads or runs any package cod
 | `bad-name` | high | The name breaks the registry's rules or uses lookalike characters (Cyrillic `о` for `o`). Not looked up. |
 | `lookalike-name` | high | One or two letters from a popular name, lookalike characters, changed `- _ .` separators, or a popular scoped name under a different scope. Medium if the package is over a year old. Shows the name you probably meant. Known genuine packages with such a name (picomatch, recharts) are not flagged. |
 | `too-new` | high | This version was published less than 2 days ago (`--min-age`). |
+| `critical-hole` | medium | OSV.dev rates a known security hole in this version critical (not malware). Shows the version that closes it when OSV gives one. Low when another package brings it in. |
 | `version-not-found` | medium | The package exists, this version doesn't (removed or never published). |
 | `install-script` | medium | The npm version runs `preinstall`, `install` or `postinstall`. Low when at least half of the ten releases before it do too (esbuild, sharp); the text says so when no earlier release did. |
 | `deprecated` | low | Deprecated (npm) or yanked (PyPI). |
-| `other-advisories` | low | OSV.dev has advisories that aren't malware. Use `npm audit` or `pip-audit` for those. |
+| `other-advisories` | low | OSV.dev has other advisories that aren't malware. Use `npm audit` or `pip-audit` for those. |
 
 A package with no findings is counted as **nothing found**. That means none of these signs turned up, not that the
 package is harmless. A package Package Guard couldn't look up is **not checked**, with the reason; it is never
@@ -132,7 +133,7 @@ edits your shell files, `.npmrc` or `pip.conf`.
 
 ## Network, cache and determinism
 
-- Only `api.osv.dev`, `registry.npmjs.org` and `pypi.org`, over https. Only GET, plus the one OSV POST. All of it
+- Only `api.osv.dev`, `registry.npmjs.org` and `pypi.org`, over https. Only GET (the registries, and `/v1/vulns/<id>` on OSV for how serious a hole is), plus the one OSV POST. All of it
   goes through `src/net.mjs`, which checks each address and each redirect against that list, stops after a time
   limit and a size cap, and is tested. See [THREAT-MODEL.md](THREAT-MODEL.md).
 - Results are cached in your user cache folder (`~/Library/Caches/pkgguard`, `%LOCALAPPDATA%\pkgguard\Cache`, or
@@ -144,7 +145,7 @@ edits your shell files, `.npmrc` or `pip.conf`.
   mostly downloading registry documents (some, like `next`, are 25 MB unpacked). A second run took under a second.
 - Same files, same cache and the same `--now`: the same output, byte for byte.
 
-## Limits (0.1.1)
+## Limits (0.2.0)
 
 - The first check of a large project is slow (see above). `wrap npm ci` on a cold cache waits for it.
 - If the full npm document can't be fetched when the age check needs it, that package is "not checked" (and `wrap`

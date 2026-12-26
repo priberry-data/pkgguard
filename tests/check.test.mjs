@@ -131,11 +131,12 @@ test("offline: cached data gives the same result; nothing cached means not check
 test("the cache expires: a stale entry is fetched again online", async () => {
   const cacheDir = tmp("cache");
   await checkEntries([npmE("lodash", "4.17.21")], ctxFor(fakes, { cacheDir }));
-  const n = fakes.log.length;
+  const calls = () => fakes.log.filter((l) => !l.url.startsWith("/v1/vulns/")).length;
+  const n = calls();
   await checkEntries([npmE("lodash", "4.17.21")], ctxFor(fakes, { cacheDir, now: NOW + 60_000 }));
-  assert.equal(fakes.log.length, n, "fresh cache: no requests");
+  assert.equal(calls(), n, "fresh cache: no requests");
   await checkEntries([npmE("lodash", "4.17.21")], ctxFor(fakes, { cacheDir, now: NOW + 2 * 3600_000 }));
-  const after2h = fakes.log.slice(n);
+  const after2h = fakes.log.filter((l) => !l.url.startsWith("/v1/vulns/")).slice(n);
   assert.deepEqual(after2h.map((l) => l.host), ["api.osv.dev"], "after 2 hours: OSV again (1-hour TTL), registry from the cache (6 hours)");
   await checkEntries([npmE("lodash", "4.17.21")], ctxFor(fakes, { cacheDir, now: NOW + 7 * 3600_000 }));
   assert.ok(fakes.log.slice(n + after2h.length).some((l) => l.host === "registry.npmjs.org"), "after 7 hours: registry again");

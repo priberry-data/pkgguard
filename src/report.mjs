@@ -9,6 +9,7 @@ export const FOOTER = "Package Guard looks for known warning signs. \"Nothing fo
 
 const MAX_LOW = 3;
 const LOW_NOTE = {
+  "critical-hole": "Other packages bring these in, so update those. Often only build tools use them. --json has each hole and the version that fixes it.",
   "other-advisories": "Ordinary security advisories, not malware. Run npm audit or pip-audit for details.",
   deprecated: "The registry says these are old or no longer looked after. --json has each note.",
   "install-script": "Their earlier versions run one too, as packages with native builds often do. Use --ignore-scripts if you don't need them.",

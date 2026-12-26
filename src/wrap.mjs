@@ -48,12 +48,12 @@ function npmEntry(raw) {
   if (!m) return { ecosystem: "npm", name: s, notRegistry: "not a registry package name", file: "(command)" };
   const c = classifyNpmSpec(m[2] ?? "latest");
   if (c.notRegistry) return { ecosystem: "npm", name: m[1], notRegistry: c.notRegistry, file: "(command)" };
-  return { ecosystem: "npm", name: c.alias || m[1], spec: c.range, file: "(command)" };
+  return { ecosystem: "npm", name: c.alias || m[1], direct: true, spec: c.range, file: "(command)" };
 }
 
 function pyEntry(raw) {
   const r = parseRequirement(raw);
-  return r ? { ecosystem: "PyPI", file: "(command)", ...r } : null;
+  return r ? { ecosystem: "PyPI", file: "(command)", direct: true, ...r } : null;
 }
 
 // Returns { mode: "pass" | "named" | "project", entries, requirementFiles, customRegistry, project }.

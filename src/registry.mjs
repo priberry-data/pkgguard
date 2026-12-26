@@ -14,7 +14,7 @@ import { npmPath, normalizePypi, cleanText } from "./names.mjs";
 
 const HOUR = 3600_000;
 // Registry summaries change slowly (publish times never change); malware data is kept fresher.
-export const TTL = { found: 6 * HOUR, missing: 10 * 60_000, osv: HOUR };
+export const TTL = { found: 6 * HOUR, missing: 10 * 60_000, osv: HOUR, advisory: 24 * HOUR };
 const NPM_MAX = 64 * 1024 * 1024;
 const PYPI_MAX = 32 * 1024 * 1024;
 const OSV_CHUNK = 1000;
@@ -183,5 +183,50 @@ export async function osvLookup(ctx, queries) {
       out.set(osvKey(p.q), { ok: true, ids });
     }
   }
+  return out;
+}
+
+// How serious each advisory is, and where it was fixed: GET https://api.osv.dev/v1/vulns/<id>. The batch query gives
+// ids only. Returns id -> { ok, critical, summary, aliases, fixes } or { ok: false }; a level we couldn't read is never
+// taken for "not critical".
+export const MAX_ADVISORIES = 600;
+export async function osvAdvisories(ctx, ids) {
+  const out = new Map();
+  const todo = [];
+  for (const id of new Set(ids)) {
+    const hit = ctx.cache.get(`advisory:${id}`, { ttlMs: TTL.advisory, now: ctx.now, offline: ctx.offline });
+    if (hit) out.set(id, { ok: true, ...hit.value });
+    else if (ctx.offline || todo.length >= MAX_ADVISORIES) out.set(id, { ok: false });
+    else todo.push(id);
+  }
+  const work = async () => {
+    for (let id; (id = todo.pop()); ) {
+      try {
+        const r = await guardedFetch(`https://api.osv.dev/v1/vulns/${encodeURIComponent(id)}`, { transport: ctx.transport, fetchImpl: ctx.fetchImpl, maxBytes: 4 * 1024 * 1024, timeoutMs: 15000 });
+        const d = r.status === 200 ? JSON.parse(r.text) : null;
+        if (d?.id !== id) throw new NetError("status", "OSV answered with an unexpected shape");
+        const fixes = [];
+        for (const a of Array.isArray(d.affected) ? d.affected : []) for (const g of Array.isArray(a?.ranges) ? a.ranges : []) {
+          if (g?.type !== "SEMVER" || a.package?.ecosystem !== "npm") continue;
+          let from = null;
+          for (const e of Array.isArray(g.events) ? g.events : []) {
+            if (typeof e?.introduced === "string") from = e.introduced;
+            else if (typeof e?.fixed === "string" && from !== null) { fixes.push([String(a.package.name), from, e.fixed]); from = null; }
+          }
+        }
+        const value = {
+          critical: !d.withdrawn && d.database_specific?.severity === "CRITICAL",
+          summary: cleanText(String(d.summary ?? ""), 140),
+          aliases: (Array.isArray(d.aliases) ? d.aliases : []).filter((x) => typeof x === "string" && /^[A-Za-z0-9._:-]{1,80}$/.test(x)).slice(0, 10),
+          fixes: fixes.slice(0, 200),
+        };
+        ctx.cache.set(`advisory:${id}`, value, ctx.now);
+        out.set(id, { ok: true, ...value });
+      } catch {
+        out.set(id, { ok: false });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(12, todo.length) }, work));
   return out;
 }

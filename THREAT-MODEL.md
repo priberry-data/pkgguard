@@ -1,4 +1,4 @@
-# Package Guard threat model (0.1.1)
+# Package Guard threat model (0.2.0)
 
 ## What it protects
 
@@ -98,7 +98,7 @@ today is not ours. The name should be reserved before docs tell people to instal
 Output never calls a package safe, secure, guaranteed or certified, or "clean". A test checks the text, JSON, SARIF,
 help and setup output for those words.
 
-## Out of scope for 0.1.1
+## Out of scope for 0.2.0
 
 Reading package contents (static analysis of tarballs), maintainer and download-count signals, `npx`/`bunx`/`pipx`,
 `pyproject.toml` without a lockfile, and an always-on proxy or registry mirror.
