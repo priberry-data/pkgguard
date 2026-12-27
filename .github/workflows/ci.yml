@@ -39,6 +39,9 @@ jobs:
           package-manager-cache: false
       - name: No dependencies (the package must install nothing)
         run: node -e "const p=require('./package.json'); for (const k of ['dependencies','devDependencies','optionalDependencies','peerDependencies']) if (p[k]) { console.error(k + ' is not empty'); process.exit(1) }"
+      - name: More shells, to run the printed setup lines in
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y fish zsh
       - name: Tests (fake registries on 127.0.0.1 only)
         run: npm test
       - name: The package works when installed on its own

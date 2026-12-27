@@ -10,6 +10,8 @@ import { readTransport, transportNotice, NetError } from "../src/net.mjs";
 import { toText, toJson, toSarif } from "../src/report.mjs";
 import { TOOLS, parseInstall, entriesFor, runTool } from "../src/wrap.mjs";
 import { setupText } from "../src/setup.mjs";
+import { fileURLToPath } from "node:url";
+import { runHook } from "../src/hook.mjs";
 
 const HELP = `Package Guard ${VERSION}: checks npm and PyPI packages for known malware, made-up names, lookalike names,
 brand-new versions, install scripts and compromise notices, before you install them.
@@ -20,6 +22,8 @@ Usage:
   pkgguard wrap <tool> -- <args...>       Check what an install command names, then run it unchanged (or refuse)
                                           tool: npm, pnpm, yarn, pip, pip3, uv
   pkgguard setup [--shell <name>]         Print shell aliases to add yourself (bash, zsh, fish, powershell)
+  pkgguard hook                           For Claude Code: check the install commands it is about to run
+                                          (how to add it: docs/claude-code-hook.md)
 
 Options:
   --json | --sarif        Machine-readable output (check; wrap --dry-run accepts --json)
@@ -153,6 +157,12 @@ async function main(argv) {
   if (cmd === "check") return cmdCheck(parseOptions(rest));
   if (cmd === "wrap") return cmdWrap(rest);
   if (cmd === "setup") { const o = parseOptions(rest); process.stdout.write(setupText(o.shell)); return 0; }
+  if (cmd === "hook") {
+    if (process.stdin.isTTY) throw new Error("hook is started by Claude Code, with the command to check on stdin. How to add it: docs/claude-code-hook.md");
+    const { code, message } = runHook(fs.readFileSync(0, "utf8"), fileURLToPath(import.meta.url));
+    process.stderr.write(message);
+    return code;
+  }
   throw new Error(`unknown command ${cmd} (try pkgguard --help)${/^[.~\/\\]|[\/\\]/.test(cmd) || cmd.startsWith("--") ? `. To check a folder: pkgguard check ${cmd.startsWith("--") ? argv.join(" ") : cmd}` : ""}`);
 }
 
