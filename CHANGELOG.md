@@ -5,7 +5,7 @@
 - **New: `pkgguard hook`, the Claude Code hook built in.** One setting to add, the same on Mac, Windows and Linux. It replaces
   the script our guide told you to copy. **On Windows that script blocked every install**, because Node can't start
   `pkgguard` by name there. If you copied it, delete it and use the new setting.
-- The hook now also checks commands run through Claude Code's PowerShell tool, Windows paths such as `C:\\tools\\npm.cmd`, and
+- The hook now also checks commands run through Claude Code's PowerShell tool, Windows paths such as `C:\tools\npm.cmd`, and
   `py -m pip`. It checks the folder the command runs in, following a plain `cd folder && npm ci`; before, always the project's.
 - `pkgguard setup`: the PowerShell lines lost a `--` on the way. Print them again to get the corrected ones. To pass your own
   `--` in PowerShell, write `'--'`: PowerShell removes a bare one before any function sees it.
