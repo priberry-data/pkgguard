@@ -7,6 +7,9 @@ https://code.claude.com/docs/en/hooks.
 
 This is an example to copy, not something Package Guard installs. It never changes your settings.
 
+**Not on Windows yet.** Node can't start `pkgguard` by name there, so this script stops every install, good or bad. Use it on
+Mac and Linux only. The next version has a built-in hook that works on Windows too.
+
 ## 1. Save the hook script
 
 Save this as `.claude/hooks/pkgguard-hook.mjs` in your project (or anywhere, with the path changed below).
