@@ -101,8 +101,8 @@ edits your shell files, `.npmrc` or `pip.conf`.
 ### For coding agents
 
 - `pkgguard check --json` or `--sarif` for machine-readable results.
-- A Claude Code PreToolUse hook that runs `pkgguard wrap --dry-run` on install commands and blocks the ones it would
-  refuse: [docs/claude-code-hook.md](docs/claude-code-hook.md).
+- `pkgguard hook`, for Claude Code: checks each install command before it runs and blocks the ones Package Guard would
+  refuse. One setting to add, the same on Mac, Windows and Linux: [docs/claude-code-hook.md](docs/claude-code-hook.md).
 
 ## Where the data comes from
 
@@ -145,7 +145,7 @@ edits your shell files, `.npmrc` or `pip.conf`.
   mostly downloading registry documents (some, like `next`, are 25 MB unpacked). A second run took under a second.
 - Same files, same cache and the same `--now`: the same output, byte for byte.
 
-## Limits (0.2.0)
+## Limits (0.3.0)
 
 - The first check of a large project is slow (see above). `wrap npm ci` on a cold cache waits for it.
 - If the full npm document can't be fetched when the age check needs it, that package is "not checked" (and `wrap`

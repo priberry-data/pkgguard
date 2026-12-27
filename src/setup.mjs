@@ -13,6 +13,6 @@ export function setupText(shell) {
   const keys = Object.keys(blocks);
   const out = ["Package Guard does not change your shell files, npmrc or pip.conf. To check installs you type, add these lines yourself:", ""];
   for (const i of pick) out.push(`# ${keys[i]}`, blocks[keys[i]], "");
-  out.push("Aliases only cover commands typed in that shell. Coding agents run their own shells: for Claude Code, see", "https://github.com/priberry-data/pkgguard/blob/main/docs/claude-code-hook.md", "To skip Package Guard for one command: `command npm ...` (bash, zsh, fish) or `npm.cmd ...` (PowerShell).", "");
+  out.push("Aliases only cover commands typed in that shell. Coding agents run their own shells: for Claude Code, see", "https://github.com/priberry-data/pkgguard/blob/main/docs/claude-code-hook.md", "To skip Package Guard for one command: `command npm ...` (bash, zsh, fish) or `npm.cmd ...` (PowerShell).", ...(pick.includes(2) ? ["In PowerShell, write '--' with the quotes when a command needs it (npm run build '--' --watch): PowerShell drops a bare --."] : []), "");
   return out.join("\n");
 }

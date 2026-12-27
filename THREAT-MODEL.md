@@ -1,4 +1,4 @@
-# Package Guard threat model (0.2.0)
+# Package Guard threat model (0.3.0)
 
 ## What it protects
 
@@ -75,8 +75,9 @@ A failed lookup is "not checked", never "nothing found". `wrap` refuses when a r
 unless `--allow-unchecked`; `check` exits 3. Only a 404 counts as "not on the registry"; timeouts, 5xx and 429
 don't. OSV answers that are paged (`next_page_token`) are followed for up to 10 pages; past that, or on any OSV
 error, the malware check is "not done" for the whole batch and nothing partial is cached. Install verbs `wrap`
-can't read (`yarn upgrade` with no names) check the project instead of passing through. The Claude Code hook example
-sets `"onFailure": "block"`, so a hook that times out stops the install instead of letting it run.
+can't read (`yarn upgrade` with no names) check the project instead of passing through. The settings for the
+Claude Code hook have `"onFailure": "block"`, so a hook that times out stops the install instead of letting it run. The hook
+never passes the agent's text to a shell: it splits the command itself and starts Package Guard's own file with Node.
 Skipping the full npm document for quiet packages is sound: a version can't be newer than the package's last
 change, and that time comes from the same registry answer.
 
@@ -98,7 +99,7 @@ today is not ours. The name should be reserved before docs tell people to instal
 Output never calls a package safe, secure, guaranteed or certified, or "clean". A test checks the text, JSON, SARIF,
 help and setup output for those words.
 
-## Out of scope for 0.2.0
+## Out of scope for 0.3.0
 
 Reading package contents (static analysis of tarballs), maintainer and download-count signals, `npx`/`bunx`/`pipx`,
 `pyproject.toml` without a lockfile, and an always-on proxy or registry mirror.

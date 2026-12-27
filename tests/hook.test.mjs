@@ -63,7 +63,7 @@ test("hook: Windows paths and PowerShell's own escape sign", () => {
 });
 
 test("hook: the command in our guide works as written, and the settings are valid", () => {
-  const doc = fs.readFileSync(path.join(ROOT, "docs", "claude-code-hook.md"), "utf8");
+  const doc = fs.readFileSync(path.join(ROOT, "docs", "claude-code-hook.md"), "utf8").replace(/\r\n/g, "\n");
   const h = JSON.parse(/```json\n([\s\S]*?)```/.exec(doc)[1]).hooks.PreToolUse[0];
   assert.match("PowerShell", new RegExp(`^(${h.matcher})$`));
   // The real pkgguard, started the way Claude Code does: the command string, through a shell, with the call on stdin.
@@ -101,16 +101,15 @@ for (const [name, shell, args, ext] of isWin
   });
 }
 
-test("TEMPORARY what the old versions did", () => {
-  const f = path.join(tmp("old"), "hook.mjs");
-  fs.copyFileSync(path.join(ROOT, "tests", "old-hook.txt"), f);
-  const r = spawnSync(process.execPath, [f], { input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "npm install lodash" } }), encoding: "utf8", env: withPath(bins) });
-  console.log("OLDHOOK", r.status, r.stderr.trim());
-  calls();
-  for (const sh of isWin ? ["powershell.exe", "pwsh.exe"] : []) {
-    const p = path.join(tmp("oldsh"), "p.ps1");
-    fs.writeFileSync(p, "function npm { pkgguard wrap npm -- @args }\nnpm install -D lodash\nnpm run build -- --watch\n");
-    const o = spawnSync(sh, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", p], { encoding: "utf8", env: withPath(bins) });
-    console.log("OLDSETUP", sh, JSON.stringify(calls().map((c) => c.a)), o.stderr.slice(0, 200));
-  }
+test("wrap: npm, started through npm's own command files, gets every argument unchanged", () => {
+  const pkg = tmp("fakenpm");
+  fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "npm-fake", version: "1.0.0", bin: { npm: "f.js" } }));
+  fs.writeFileSync(path.join(pkg, "f.js"), `#!/usr/bin/env node\nrequire("fs").appendFileSync(${JSON.stringify(log)},JSON.stringify({a:process.argv.slice(2)})+"\\n");process.exit(7)\n`);
+  const prefix = tmp("npmprefix");
+  const r = spawnSync("npm", ["install", "-g", "--offline", "--no-audit", "--no-fund", "--prefix", prefix, pkg], { encoding: "utf8", shell: isWin });
+  assert.equal(r.status, 0, r.stderr);
+  const args = ["run", "x", "--", "a b", "l@^4", "a&b", "n>=2,<3", "%PATH%", "!x!", "c:\\dir\\", "(p)", ""];
+  const w = spawnSync(process.execPath, [path.join(ROOT, "bin", "pkgguard.mjs"), "wrap", "npm", "--", ...args], { encoding: "utf8", env: withPath(isWin ? prefix : path.join(prefix, "bin")) });
+  assert.equal(w.status, 7, w.stdout + w.stderr);
+  assert.deepEqual(calls().map((c) => c.a), [args]);
 });
