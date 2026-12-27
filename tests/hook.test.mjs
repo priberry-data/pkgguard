@@ -100,3 +100,17 @@ for (const [name, shell, args, ext] of isWin
     assert.deepEqual(calls().map((c) => c.a), WANT.map((w) => ["wrap", ...w]), r.stdout + r.stderr);
   });
 }
+
+test("TEMPORARY what the old versions did", () => {
+  const f = path.join(tmp("old"), "hook.mjs");
+  fs.copyFileSync(path.join(ROOT, "tests", "old-hook.txt"), f);
+  const r = spawnSync(process.execPath, [f], { input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "npm install lodash" } }), encoding: "utf8", env: withPath(bins) });
+  console.log("OLDHOOK", r.status, r.stderr.trim());
+  calls();
+  for (const sh of isWin ? ["powershell.exe", "pwsh.exe"] : []) {
+    const p = path.join(tmp("oldsh"), "p.ps1");
+    fs.writeFileSync(p, "function npm { pkgguard wrap npm -- @args }\nnpm install -D lodash\nnpm run build -- --watch\n");
+    const o = spawnSync(sh, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", p], { encoding: "utf8", env: withPath(bins) });
+    console.log("OLDSETUP", sh, JSON.stringify(calls().map((c) => c.a)), o.stderr.slice(0, 200));
+  }
+});
